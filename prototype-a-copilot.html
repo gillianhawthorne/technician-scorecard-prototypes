@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Prototype A: The Co-Pilot — Technician Scorecard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --color-action-primary: #0e6fbe;
+      --color-action-primary-dark: #0d47a1;
+      --background-page: #fafafa;
+      --surface-card: #ffffff;
+      --text-primary: #212121;
+      --text-muted: #616161;
+      --border-subtle: #e0e0e0;
+      --status-success: #00a344;
+      --status-warning: #bf8600;
+      --status-error: #d81b60;
+      --surface-information: #e8f4fd;
+      --surface-warning: #fff8e1;
+      --border-radius: 8px;
+      --shadow: 0 0 12px 2px rgba(0,0,0,0.1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--background-page); color: var(--text-primary); font-size: 14px; }
+
+    .nav { background: var(--surface-card); border-bottom: 1px solid var(--border-subtle); padding: 0 32px; display: flex; align-items: center; height: 56px; gap: 32px; }
+    .nav-logo { font-size: 16px; font-weight: 600; color: var(--color-action-primary); }
+    .nav-tabs { display: flex; height: 100%; }
+    .nav-tab { padding: 0 16px; display: flex; align-items: center; font-size: 14px; color: var(--text-muted); cursor: pointer; position: relative; }
+    .nav-tab.active { color: var(--color-action-primary); font-weight: 600; }
+    .nav-tab.active::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: var(--color-action-primary); }
+
+    .page-header { padding: 28px 32px 0; display: flex; align-items: flex-start; justify-content: space-between; }
+    .page-title { font-size: 24px; font-weight: 600; }
+    .page-subtitle { font-size: 14px; color: var(--text-muted); margin-top: 4px; }
+
+    .ai-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--surface-information); border: 1px solid #b3d9f5; border-radius: 200px; padding: 4px 12px; font-size: 12px; font-weight: 500; color: var(--color-action-primary); margin-top: 8px; }
+    .ai-pulse { width: 7px; height: 7px; background: var(--color-action-primary); border-radius: 50%; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    .btn-primary { background: var(--color-action-primary); color: white; border: none; border-radius: 200px; padding: 9px 20px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; }
+    .btn-outline { background: transparent; color: var(--color-action-primary); border: 1px solid var(--color-action-primary); border-radius: 200px; padding: 9px 20px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; }
+
+    .filters { padding: 16px 32px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .filter-label { font-size: 12px; font-weight: 500; color: var(--text-muted); }
+    select { border: 1px solid var(--border-subtle); border-radius: var(--border-radius); padding: 8px 12px; font-family: 'Inter', sans-serif; font-size: 14px; color: var(--text-primary); background: var(--surface-card); outline: none; cursor: pointer; }
+
+    .ai-banner { margin: 0 32px 16px; background: var(--surface-warning); border: 1px solid #f0d87a; border-radius: var(--border-radius); padding: 12px 16px; display: flex; gap: 10px; align-items: flex-start; }
+    .ai-banner-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+    .ai-banner-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--status-warning); display: block; margin-bottom: 3px; }
+    .ai-banner-text { font-size: 13px; line-height: 1.5; color: var(--text-primary); }
+    .ai-banner-text strong { color: #6b4a00; }
+
+    .card { background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--border-radius); box-shadow: var(--shadow); margin: 0 32px 24px; overflow: hidden; }
+
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: var(--background-page); border-bottom: 1px solid var(--border-subtle); }
+    th { padding: 10px 16px; text-align: left; font-size: 12px; font-weight: 500; color: var(--text-muted); white-space: nowrap; }
+    td { padding: 14px 16px; border-bottom: 1px solid var(--border-subtle); font-size: 14px; color: var(--text-primary); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:not(.summary-row):hover td { background: #f7f7f7; }
+
+    .tech-cell { display: flex; align-items: center; gap: 10px; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: white; flex-shrink: 0; }
+    .tech-name { font-weight: 500; }
+    .tech-role { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+
+    .metric-row { display: flex; align-items: center; gap: 5px; }
+    .up { color: var(--status-success); font-size: 11px; }
+    .down { color: var(--status-error); font-size: 11px; }
+    .flat { color: var(--text-muted); font-size: 11px; }
+    .green { color: var(--status-success); font-weight: 500; }
+    .orange { color: var(--status-warning); font-weight: 500; }
+    .red { color: var(--status-error); font-weight: 500; }
+    .muted { color: var(--text-muted); font-size: 12px; font-style: italic; }
+
+    .cell-warn { background: #fffbec !important; }
+    .cell-alert { background: #fff0f4 !important; }
+
+    .flag-chip { display: inline-flex; align-items: center; gap: 3px; background: #fff3cd; border: 1px solid #f0d87a; border-radius: 200px; padding: 2px 8px; font-size: 11px; font-weight: 600; color: #7a5400; cursor: pointer; white-space: nowrap; margin-left: 6px; }
+    .flag-chip-red { background: #fde8ef; border-color: #f5b8cb; color: #a01040; }
+
+    .stars { color: #f5a623; font-size: 13px; }
+    .star-val { font-size: 12px; color: var(--text-muted); }
+
+    .summary-row td { background: var(--background-page) !important; font-weight: 600; font-size: 13px; border-top: 1px solid var(--border-subtle); }
+
+    /* Floating insight panel */
+    .insight-panel { position: fixed; right: 32px; top: 160px; width: 288px; background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--border-radius); box-shadow: 0 4px 24px rgba(0,0,0,0.12); padding: 0; overflow: hidden; z-index: 100; }
+    .insight-panel-header { background: var(--surface-warning); border-bottom: 1px solid #f0d87a; padding: 12px 16px; display: flex; gap: 8px; align-items: center; }
+    .insight-panel-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--status-warning); }
+    .insight-panel-title { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-top: 2px; }
+    .insight-panel-body { padding: 14px 16px; }
+    .insight-panel-text { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+    .metric-mini-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-subtle); }
+    .metric-mini { text-align: center; }
+    .metric-mini-val { font-size: 20px; font-weight: 600; color: var(--text-primary); }
+    .metric-mini-val.warn { color: var(--status-warning); }
+    .metric-mini-label { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .suggestion-box { margin-top: 12px; background: var(--surface-information); border-radius: 6px; padding: 10px 12px; font-size: 12px; color: #1a4a7a; line-height: 1.6; }
+    .suggestion-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-action-primary); display: block; margin-bottom: 4px; }
+    .insight-actions { display: flex; gap: 8px; padding: 0 16px 14px; }
+    .btn-sm { padding: 7px 0; font-size: 12px; font-weight: 600; border-radius: 200px; cursor: pointer; font-family: 'Inter', sans-serif; flex: 1; text-align: center; }
+    .btn-sm-outline { background: transparent; color: var(--color-action-primary); border: 1px solid var(--color-action-primary); }
+    .btn-sm-primary { background: var(--color-action-primary); color: white; border: none; }
+  </style>
+</head>
+<body>
+
+  <nav class="nav">
+    <div class="nav-logo">Housecall Pro</div>
+    <div class="nav-tabs">
+      <div class="nav-tab">Jobs</div>
+      <div class="nav-tab">Schedule</div>
+      <div class="nav-tab active">Reporting</div>
+      <div class="nav-tab">Settings</div>
+    </div>
+  </nav>
+
+  <div class="page-header">
+    <div>
+      <div class="page-title">Technician Scorecard</div>
+      <div class="page-subtitle">February 2026 · 5 technicians</div>
+      <div class="ai-pill">
+        <div class="ai-pulse"></div>
+        Co-Pilot active · 2 anomalies flagged
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:4px;">
+      <button class="btn-outline">Export</button>
+      <button class="btn-primary">Share Report</button>
+    </div>
+  </div>
+
+  <div class="filters">
+    <span class="filter-label">Period:</span>
+    <select><option>This month (Feb 2026)</option><option>Last month</option><option>Last 3 months</option><option>Custom range</option></select>
+    <span class="filter-label">Technician:</span>
+    <select><option>All technicians</option><option>Jenna Park</option><option>Marcus Webb</option><option>Carlos Rivera</option><option>Devon Hill</option><option>Sofia Torres</option></select>
+  </div>
+
+  <div class="ai-banner">
+    <div class="ai-banner-icon">⚠️</div>
+    <div>
+      <span class="ai-banner-label">Co-Pilot · 2 anomalies detected</span>
+      <div class="ai-banner-text">
+        <strong>Carlos Rivera's</strong> conversion rate dropped 15pp vs. last month — down to 30% from 45%. Below his 3-month average and the team average.
+        <strong>Devon Hill</strong> has 2 callbacks this month, above the team norm of 0–1.
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-right: 340px;">
+    <table>
+      <thead>
+        <tr>
+          <th style="min-width:180px;">Technician</th>
+          <th>Revenue</th>
+          <th>Avg Ticket</th>
+          <th>Jobs</th>
+          <th>Conversion Rate</th>
+          <th>Efficiency</th>
+          <th>Rating</th>
+          <th>Callbacks</th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <tr>
+          <td><div class="tech-cell"><div class="avatar" style="background:#4caf50;">JP</div><div><div class="tech-name">Jenna Park</div><div class="tech-role">Lead Tech</div></div></div></td>
+          <td><div class="metric-row">$31,200 <span class="up">↑ 8%</span></div></td>
+          <td>$1,040</td>
+          <td>30</td>
+          <td><div class="metric-row green">52% <span class="up">↑ 3pp</span></div></td>
+          <td class="green">91%</td>
+          <td><span class="stars">★★★★★</span> <span class="star-val">4.9</span></td>
+          <td class="green">0</td>
+        </tr>
+
+        <tr>
+          <td><div class="tech-cell"><div class="avatar" style="background:#0e6fbe;">MW</div><div><div class="tech-name">Marcus Webb</div><div class="tech-role">Lead Tech</div></div></div></td>
+          <td><div class="metric-row">$24,300 <span class="up">↑ 4%</span></div></td>
+          <td>$810</td>
+          <td>30</td>
+          <td><div class="metric-row">38% <span class="flat">→ flat</span></div></td>
+          <td>84%</td>
+          <td><span class="stars">★★★★★</span> <span class="star-val">4.8</span></td>
+          <td>1</td>
+        </tr>
+
+        <tr>
+          <td><div class="tech-cell"><div class="avatar" style="background:#bf8600;">CR</div><div><div class="tech-name">Carlos Rivera</div><div class="tech-role">Tech</div></div></div></td>
+          <td><div class="metric-row">$18,900 <span class="down">↓ 6%</span></div></td>
+          <td>$945</td>
+          <td>20</td>
+          <td class="cell-warn">
+            <div class="metric-row"><span class="orange">30%</span><span class="flag-chip">⚠ AI flag</span></div>
+            <div style="font-size:11px;color:var(--status-warning);margin-top:3px;">Was 45% last month</div>
+          </td>
+          <td class="orange">71%</td>
+          <td><span class="stars">★★★★</span> <span class="star-val">4.3</span></td>
+          <td>1</td>
+        </tr>
+
+        <tr>
+          <td><div class="tech-cell"><div class="avatar" style="background:#e53935;">DH</div><div><div class="tech-name">Devon Hill</div><div class="tech-role">Tech</div></div></div></td>
+          <td><div class="metric-row">$15,600 <span class="down">↓ 2%</span></div></td>
+          <td>$780</td>
+          <td>20</td>
+          <td class="red">29%</td>
+          <td class="orange">68%</td>
+          <td><span class="stars">★★★★</span> <span class="star-val">3.9</span></td>
+          <td class="cell-alert"><div class="metric-row"><span class="red">2</span><span class="flag-chip flag-chip-red">⚠ AI flag</span></div></td>
+        </tr>
+
+        <tr>
+          <td><div class="tech-cell"><div class="avatar" style="background:#7b1fa2;">ST</div><div><div class="tech-name">Sofia Torres</div><div class="tech-role">New Tech</div></div></div></td>
+          <td>$8,400</td>
+          <td>$700</td>
+          <td>12</td>
+          <td><span class="muted">Not enough data</span></td>
+          <td><span class="muted">Clock-in needed</span></td>
+          <td><span class="stars">★★★★★</span> <span class="star-val">4.6</span></td>
+          <td class="green">0</td>
+        </tr>
+
+        <tr class="summary-row">
+          <td>Team Total</td>
+          <td>$98,400</td>
+          <td>$855 avg</td>
+          <td>112</td>
+          <td>40% avg</td>
+          <td>79% avg</td>
+          <td>4.5 avg</td>
+          <td>4 total</td>
+        </tr>
+
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Floating AI Insight Panel -->
+  <div class="insight-panel">
+    <div class="insight-panel-header">
+      <span style="font-size:18px;">⚠️</span>
+      <div>
+        <div class="insight-panel-label">Co-Pilot Insight</div>
+        <div class="insight-panel-title">Carlos Rivera · Conversion Rate</div>
+      </div>
+    </div>
+    <div class="insight-panel-body">
+      <div class="insight-panel-text">His CVR dropped <strong>15 percentage points</strong> vs. last month — the largest single-month dip in the past 6 months.</div>
+      <div class="metric-mini-grid">
+        <div class="metric-mini"><div class="metric-mini-val warn">30%</div><div class="metric-mini-label">This month</div></div>
+        <div class="metric-mini"><div class="metric-mini-val">45%</div><div class="metric-mini-label">Last month</div></div>
+        <div class="metric-mini"><div class="metric-mini-val">41%</div><div class="metric-mini-label">3-mo avg</div></div>
+        <div class="metric-mini"><div class="metric-mini-val">40%</div><div class="metric-mini-label">Team avg</div></div>
+      </div>
+      <div class="suggestion-box">
+        <span class="suggestion-label">Suggested action</span>
+        His avg ticket is still $945 — pricing isn't the issue. Review his last 5 estimates for close technique. Consider a 1:1 this week.
+      </div>
+    </div>
+    <div class="insight-actions">
+      <button class="btn-sm btn-sm-outline">Dismiss</button>
+      <button class="btn-sm btn-sm-primary">Schedule 1:1</button>
+    </div>
+  </div>
+
+</body>
+</html>

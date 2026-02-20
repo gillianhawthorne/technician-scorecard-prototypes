@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Prototype C: The Autopilot — Rules &amp; Activity Center</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --color-action-primary: #0e6fbe;
+      --color-action-primary-dark: #0d47a1;
+      --background-page: #fafafa;
+      --surface-card: #ffffff;
+      --text-primary: #212121;
+      --text-muted: #616161;
+      --border-subtle: #e0e0e0;
+      --status-success: #00a344;
+      --status-warning: #bf8600;
+      --status-error: #d81b60;
+      --surface-information: #e8f4fd;
+      --border-radius: 8px;
+      --shadow: 0 0 12px 2px rgba(0,0,0,0.1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--background-page); color: var(--text-primary); font-size: 14px; min-height: 100vh; }
+
+    .nav { background: var(--surface-card); border-bottom: 1px solid var(--border-subtle); padding: 0 32px; display: flex; align-items: center; height: 56px; gap: 32px; }
+    .nav-logo { font-size: 16px; font-weight: 600; color: var(--color-action-primary); }
+    .nav-tabs { display: flex; height: 100%; }
+    .nav-tab { padding: 0 16px; display: flex; align-items: center; font-size: 14px; color: var(--text-muted); cursor: pointer; position: relative; }
+    .nav-tab.active { color: var(--color-action-primary); font-weight: 600; }
+    .nav-tab.active::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: var(--color-action-primary); }
+
+    .page-header { padding: 28px 32px 20px; display: flex; align-items: flex-start; justify-content: space-between; }
+    .page-title { font-size: 24px; font-weight: 600; }
+    .page-subtitle { font-size: 14px; color: var(--text-muted); margin-top: 4px; }
+    .ai-status-bar { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+    .ai-running-pill { display: inline-flex; align-items: center; gap: 7px; background: #e8f5e9; border: 1px solid #b3dfc3; border-radius: 200px; padding: 5px 14px; font-size: 12px; font-weight: 600; color: #1b5e20; }
+    .ai-running-dot { width: 8px; height: 8px; background: var(--status-success); border-radius: 50%; animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0,163,68,0.4); } 50% { opacity: 0.8; box-shadow: 0 0 0 4px rgba(0,163,68,0); } }
+
+    .btn-primary { background: var(--color-action-primary); color: white; border: none; border-radius: 200px; padding: 9px 20px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; }
+    .btn-outline { background: transparent; color: var(--color-action-primary); border: 1px solid var(--color-action-primary); border-radius: 200px; padding: 9px 20px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; }
+    .btn-ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border-subtle); border-radius: 200px; padding: 9px 20px; font-size: 14px; font-weight: 500; cursor: pointer; font-family: 'Inter', sans-serif; }
+
+    /* Layout */
+    .main-layout { display: grid; grid-template-columns: 320px 1fr; gap: 0; min-height: calc(100vh - 56px - 120px); }
+
+    /* Left sidebar — Rules of Engagement */
+    .sidebar { background: var(--surface-card); border-right: 1px solid var(--border-subtle); padding: 24px; }
+    .sidebar-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+    .sidebar-subtitle { font-size: 12px; color: var(--text-muted); margin-bottom: 20px; line-height: 1.5; }
+    .rule-card { border: 1px solid var(--border-subtle); border-radius: var(--border-radius); padding: 14px; margin-bottom: 12px; background: var(--background-page); }
+    .rule-card.active { background: var(--surface-information); border-color: #b3d9f5; }
+    .rule-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .rule-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+    .rule-name.active { color: var(--color-action-primary-dark); }
+    .toggle { width: 36px; height: 20px; border-radius: 10px; background: var(--border-subtle); cursor: pointer; position: relative; flex-shrink: 0; transition: background 0.2s; }
+    .toggle.on { background: var(--status-success); }
+    .toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: white; transition: left 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+    .toggle.on::after { left: 19px; }
+    .rule-desc { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+    .rule-desc strong { color: var(--color-action-primary-dark); font-weight: 600; }
+    .rule-last-run { font-size: 11px; color: var(--text-muted); margin-top: 6px; display: flex; align-items: center; gap: 4px; }
+    .rule-last-run-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--status-success); }
+
+    .add-rule-btn { width: 100%; padding: 10px; border: 1.5px dashed var(--border-subtle); border-radius: var(--border-radius); background: transparent; color: var(--text-muted); font-size: 13px; font-family: 'Inter', sans-serif; cursor: pointer; margin-top: 4px; }
+    .add-rule-btn:hover { border-color: var(--color-action-primary); color: var(--color-action-primary); }
+
+    /* Right panel */
+    .right-panel { padding: 24px 32px; display: flex; flex-direction: column; gap: 24px; }
+
+    /* Summary cards */
+    .summary-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .summary-card { background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--border-radius); padding: 16px; }
+    .summary-card-val { font-size: 28px; font-weight: 600; color: var(--text-primary); }
+    .summary-card-label { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+    .summary-card-sub { font-size: 11px; color: var(--text-muted); margin-top: 6px; }
+    .summary-card-sub.success { color: var(--status-success); }
+    .summary-card-sub.warn { color: var(--status-warning); }
+
+    /* Tech health grid */
+    .section-title { font-size: 15px; font-weight: 600; margin-bottom: 14px; }
+    .tech-health-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+    .tech-health-card { background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--border-radius); padding: 14px; text-align: center; position: relative; overflow: hidden; }
+    .tech-health-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+    .tech-health-card.healthy::before { background: var(--status-success); }
+    .tech-health-card.watch::before { background: var(--status-warning); }
+    .tech-health-card.alert::before { background: var(--status-error); }
+    .health-avatar { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: white; margin: 0 auto 8px; }
+    .health-name { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    .health-status { display: inline-flex; align-items: center; gap: 4px; border-radius: 200px; padding: 3px 10px; font-size: 11px; font-weight: 600; }
+    .status-healthy { background: #e8f5e9; color: #1b5e20; }
+    .status-watch { background: #fff8e1; color: #7a5400; }
+    .status-alert { background: #fde8ef; color: #a01040; }
+    .health-metrics { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+    .health-metric-row { display: flex; justify-content: space-between; font-size: 11px; }
+    .health-metric-key { color: var(--text-muted); }
+    .health-metric-val { font-weight: 500; color: var(--text-primary); }
+    .health-metric-val.warn { color: var(--status-warning); }
+    .health-metric-val.bad { color: var(--status-error); }
+    .health-metric-val.good { color: var(--status-success); }
+
+    /* AI progress bar */
+    .progress-section { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+    .progress-label { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+    .progress-bar { flex: 1; height: 4px; background: var(--border-subtle); border-radius: 2px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 2px; background: var(--color-action-primary); }
+    .progress-fill.done { background: var(--status-success); }
+
+    /* Activity feed */
+    .activity-feed { background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--border-radius); padding: 0; overflow: hidden; }
+    .activity-feed-header { padding: 14px 16px; border-bottom: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between; }
+    .activity-feed-title { font-size: 14px; font-weight: 600; }
+    .activity-feed-link { font-size: 12px; color: var(--color-action-primary); cursor: pointer; }
+    .activity-item { padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); display: flex; gap: 12px; align-items: flex-start; }
+    .activity-item:last-child { border-bottom: none; }
+    .activity-icon { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+    .icon-send { background: #e8f4fd; }
+    .icon-flag { background: #fff8e1; }
+    .icon-alert { background: #fde8ef; }
+    .icon-schedule { background: #e8f5e9; }
+    .activity-content { flex: 1; }
+    .activity-text { font-size: 13px; color: var(--text-primary); line-height: 1.5; }
+    .activity-text strong { font-weight: 600; }
+    .activity-meta { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+    .activity-undo { font-size: 11px; color: var(--color-action-primary); cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <nav class="nav">
+    <div class="nav-logo">Housecall Pro</div>
+    <div class="nav-tabs">
+      <div class="nav-tab">Jobs</div>
+      <div class="nav-tab">Schedule</div>
+      <div class="nav-tab active">Reporting</div>
+      <div class="nav-tab">Settings</div>
+    </div>
+  </nav>
+
+  <div class="page-header">
+    <div>
+      <div class="page-title">Technician Scorecard · Autopilot</div>
+      <div class="page-subtitle">AI is monitoring 5 technicians · Rules set Feb 3, 2026</div>
+      <div class="ai-status-bar">
+        <div class="ai-running-pill"><div class="ai-running-dot"></div> AI running · Last updated 6 minutes ago</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:4px;">
+      <button class="btn-ghost">View Scorecard</button>
+      <button class="btn-outline">Pause Autopilot</button>
+      <button class="btn-primary">+ Add Rule</button>
+    </div>
+  </div>
+
+  <div class="main-layout">
+
+    <!-- Left Sidebar: Rules of Engagement -->
+    <div class="sidebar">
+      <div class="sidebar-title">Rules of Engagement</div>
+      <div class="sidebar-subtitle">Set these once. AI handles the rest — flagging, sending, and scheduling based on your rules.</div>
+
+      <div class="rule-card active">
+        <div class="rule-header">
+          <div class="rule-name active">Weekly scorecard digest</div>
+          <div class="toggle on"></div>
+        </div>
+        <div class="rule-desc">Send each tech their personal scorecard summary every <strong>Monday at 8:00am</strong>. Exclude techs with fewer than 5 jobs.</div>
+        <div class="rule-last-run"><div class="rule-last-run-dot"></div> Last ran: Mon Feb 17 · 5 digests sent</div>
+      </div>
+
+      <div class="rule-card active">
+        <div class="rule-header">
+          <div class="rule-name active">CVR drop alert</div>
+          <div class="toggle on"></div>
+        </div>
+        <div class="rule-desc">Flag me if any tech's conversion rate drops more than <strong>10pp vs. prior month</strong>.</div>
+        <div class="rule-last-run"><div class="rule-last-run-dot"></div> Triggered: Carlos Rivera · Feb 18</div>
+      </div>
+
+      <div class="rule-card active">
+        <div class="rule-header">
+          <div class="rule-name active">Callback rate alert</div>
+          <div class="toggle on"></div>
+        </div>
+        <div class="rule-desc">Flag me if any tech has <strong>2+ callbacks in a rolling 30 days</strong>. Auto-suggest a 1:1 coaching block.</div>
+        <div class="rule-last-run"><div class="rule-last-run-dot" style="background:var(--status-warning);"></div> Triggered: Devon Hill · Feb 16</div>
+      </div>
+
+      <div class="rule-card">
+        <div class="rule-header">
+          <div class="rule-name">Top earner callout</div>
+          <div class="toggle"></div>
+        </div>
+        <div class="rule-desc">Post to team Slack when a tech hits a <strong>personal revenue record</strong> for the month.</div>
+        <div class="rule-last-run" style="color:var(--text-muted);"><div class="rule-last-run-dot" style="background:var(--border-subtle);"></div> Paused</div>
+      </div>
+
+      <div class="rule-card">
+        <div class="rule-header">
+          <div class="rule-name">Efficiency below threshold</div>
+          <div class="toggle"></div>
+        </div>
+        <div class="rule-desc">Alert me if a tech's efficiency drops below <strong>65%</strong> for 2 consecutive weeks.</div>
+        <div class="rule-last-run" style="color:var(--text-muted);"><div class="rule-last-run-dot" style="background:var(--border-subtle);"></div> Paused</div>
+      </div>
+
+      <button class="add-rule-btn">+ Add a rule</button>
+    </div>
+
+    <!-- Right Panel -->
+    <div class="right-panel">
+
+      <!-- Summary cards -->
+      <div class="summary-cards">
+        <div class="summary-card">
+          <div class="summary-card-val">5</div>
+          <div class="summary-card-label">Techs monitored</div>
+          <div class="summary-card-sub">All active this month</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-card-val" style="color:var(--status-success);">3</div>
+          <div class="summary-card-label">Actions taken this week</div>
+          <div class="summary-card-sub success">Digests sent, flags fired</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-card-val" style="color:var(--status-warning);">2</div>
+          <div class="summary-card-label">Alerts active</div>
+          <div class="summary-card-sub warn">Carlos CVR · Devon callbacks</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-card-val">Mon</div>
+          <div class="summary-card-label">Next digest send</div>
+          <div class="summary-card-sub">Feb 24 · 8:00am · 5 techs</div>
+        </div>
+      </div>
+
+      <!-- Tech health grid -->
+      <div>
+        <div class="section-title">Team Health · February 2026</div>
+        <div class="tech-health-grid">
+
+          <div class="tech-health-card healthy">
+            <div class="health-avatar" style="background:#4caf50;">JP</div>
+            <div class="health-name">Jenna Park</div>
+            <div class="health-status status-healthy">● On track</div>
+            <div class="progress-section" style="margin-top:10px;">
+              <div class="progress-label">CVR</div>
+              <div class="progress-bar"><div class="progress-fill done" style="width:52%;"></div></div>
+              <span style="font-size:11px;font-weight:600;color:var(--status-success);">52%</span>
+            </div>
+            <div class="progress-section">
+              <div class="progress-label">Eff.</div>
+              <div class="progress-bar"><div class="progress-fill done" style="width:91%;"></div></div>
+              <span style="font-size:11px;font-weight:600;color:var(--status-success);">91%</span>
+            </div>
+          </div>
+
+          <div class="tech-health-card healthy">
+            <div class="health-avatar" style="background:#0e6fbe;">MW</div>
+            <div class="health-name">Marcus Webb</div>
+            <div class="health-status status-healthy">● On track</div>
+            <div class="progress-section" style="margin-top:10px;">
+              <div class="progress-label">CVR</div>
+              <div class="progress-bar"><div class="progress-fill" style="width:38%;"></div></div>
+              <span style="font-size:11px;font-weight:600;color:var(--color-action-primary);">38%</span>
+            </div>
+            <div class="progress-section">
+              <div class="progress-label">Eff.</div>
+              <div class="progress-bar"><div class="progress-fill" style="width:84%;"></div></div>
+              <span style="font-size:11px;font-weight:600;color:var(--color-action-primary);">84%</span>
+            </div>
+          </div>
+
+          <div class="tech-health-card alert">
+            <div class="health-avatar" style="background:#bf8600;">CR</div>
+            <div class="health-name">Carlos Rivera</div>
+            <div class="health-status status-alert">⚠ CVR drop</div>
+            <div class="progress-section" style="margin-top:10px;">
+              <div class="progress-label">CVR</div>
+              <div class="progress-bar"><div class="progress-fill" style="width:30%;background:var(--status-warning);"></div></div>
+              <span style="font-size:11px;font-weight:600;color:var(--status-warning);">30%</span>
+            </div>
+            <div class="progress-section">
+              <div class="progress-label">Eff.</div>
+              <div class="progress-bar"><div class="progress-fill" style="width:71%;background:var(--status-warning);"></div></div>
+              <span style="font-size:11px;font-weight:600;color:var(--status-warning);">71%</span>
+            </div>
+          </div>
+
+          <div class="tech-health-card alert">
+            <div class="health-avatar" style="background:#e53935;">DH</div>
+            <div class="health-name">Devon Hill</div>
+            <div class="health-status status-alert">⚠ 2 callbacks</div>
+            <div class="progress-section" style="margin-top:10px;">
+              <div class="progress-label">CVR</div>
+              <div class="progress-bar"><div class="progress-fill" style="width:29%;background:var(--status-error);"></div></div>
+              <span style="font-size:11px;font-weight:600;color:var(--status-error);">29%</span>
+            </div>
+            <div class="progress-section">
+              <div class="progress-label">Eff.</div>
+              <div class="progress-bar"><div class="progress-fill" style="width:68%;background:var(--status-warning);"></div></div>
+              <span style="font-size:11px;font-weight:600;color:var(--status-warning);">68%</span>
+            </div>
+          </div>
+
+          <div class="tech-health-card watch">
+            <div class="health-avatar" style="background:#7b1fa2;">ST</div>
+            <div class="health-name">Sofia Torres</div>
+            <div class="health-status status-watch">○ New tech</div>
+            <div class="progress-section" style="margin-top:10px;">
+              <div class="progress-label">CVR</div>
+              <div class="progress-bar"><div class="progress-fill" style="width:0%;"></div></div>
+              <span style="font-size:11px;color:var(--text-muted);">—</span>
+            </div>
+            <div class="progress-section">
+              <div class="progress-label">Eff.</div>
+              <div class="progress-bar"><div class="progress-fill" style="width:0%;"></div></div>
+              <span style="font-size:11px;color:var(--text-muted);">—</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Activity feed -->
+      <div>
+        <div class="section-title">AI Activity Log · This Week</div>
+        <div class="activity-feed">
+          <div class="activity-feed-header">
+            <div class="activity-feed-title">Recent actions taken</div>
+            <div class="activity-feed-link">View full log →</div>
+          </div>
+
+          <div class="activity-item">
+            <div class="activity-icon icon-flag">⚠️</div>
+            <div class="activity-content">
+              <div class="activity-text"><strong>Carlos Rivera flagged</strong> — Conversion rate dropped 15pp to 30% (rule: CVR drop alert). Held his weekly digest for your review.</div>
+              <div class="activity-meta">Today · 6:14am · <span class="activity-undo">Review digest →</span></div>
+            </div>
+          </div>
+
+          <div class="activity-item">
+            <div class="activity-icon icon-alert">🔴</div>
+            <div class="activity-content">
+              <div class="activity-text"><strong>Devon Hill flagged</strong> — 2 callbacks in the past 30 days (rule: Callback rate alert). Coaching block suggested for week of Feb 24.</div>
+              <div class="activity-meta">Feb 18 · 7:00am · <span class="activity-undo">Schedule coaching →</span></div>
+            </div>
+          </div>
+
+          <div class="activity-item">
+            <div class="activity-icon icon-send">📤</div>
+            <div class="activity-content">
+              <div class="activity-text"><strong>Weekly digests sent</strong> to 5 technicians — Jenna Park, Marcus Webb, Carlos Rivera, Devon Hill, Sofia Torres (rule: Weekly scorecard digest).</div>
+              <div class="activity-meta">Mon Feb 17 · 8:00am · <span class="activity-undo">Undo</span></div>
+            </div>
+          </div>
+
+          <div class="activity-item">
+            <div class="activity-icon icon-schedule">📅</div>
+            <div class="activity-content">
+              <div class="activity-text"><strong>Next digest scheduled</strong> — 5 techs · Monday Feb 24 · 8:00am. Carlos Rivera's digest will be held for your review before sending.</div>
+              <div class="activity-meta">Scheduled · <span class="activity-undo">Edit schedule →</span></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</body>
+</html>

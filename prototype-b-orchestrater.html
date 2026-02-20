@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Prototype B: The Orchestrater — Weekly AI Digest</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --color-action-primary: #0e6fbe;
+      --color-action-primary-dark: #0d47a1;
+      --background-page: #fafafa;
+      --surface-card: #ffffff;
+      --text-primary: #212121;
+      --text-muted: #616161;
+      --border-subtle: #e0e0e0;
+      --status-success: #00a344;
+      --status-warning: #bf8600;
+      --status-error: #d81b60;
+      --surface-information: #e8f4fd;
+      --border-radius: 8px;
+      --shadow: 0 0 12px 2px rgba(0,0,0,0.1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--background-page); color: var(--text-primary); font-size: 14px; }
+
+    .nav { background: var(--surface-card); border-bottom: 1px solid var(--border-subtle); padding: 0 32px; display: flex; align-items: center; height: 56px; gap: 32px; }
+    .nav-logo { font-size: 16px; font-weight: 600; color: var(--color-action-primary); }
+    .nav-tabs { display: flex; height: 100%; }
+    .nav-tab { padding: 0 16px; display: flex; align-items: center; font-size: 14px; color: var(--text-muted); cursor: pointer; position: relative; }
+    .nav-tab.active { color: var(--color-action-primary); font-weight: 600; }
+    .nav-tab.active::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: var(--color-action-primary); }
+
+    .page-header { padding: 28px 32px 0; display: flex; align-items: flex-start; justify-content: space-between; }
+    .page-title { font-size: 24px; font-weight: 600; }
+    .page-subtitle { font-size: 14px; color: var(--text-muted); margin-top: 4px; }
+
+    .ai-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--surface-information); border: 1px solid #b3d9f5; border-radius: 200px; padding: 4px 12px; font-size: 12px; font-weight: 500; color: var(--color-action-primary); margin-top: 8px; }
+    .ai-pulse { width: 7px; height: 7px; background: var(--color-action-primary); border-radius: 50%; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    .btn-primary { background: var(--color-action-primary); color: white; border: none; border-radius: 200px; padding: 9px 20px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; white-space: nowrap; }
+    .btn-outline { background: transparent; color: var(--color-action-primary); border: 1px solid var(--color-action-primary); border-radius: 200px; padding: 9px 20px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; white-space: nowrap; }
+    .btn-ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border-subtle); border-radius: 200px; padding: 9px 20px; font-size: 14px; font-weight: 500; cursor: pointer; font-family: 'Inter', sans-serif; white-space: nowrap; }
+
+    /* Sub-nav tabs */
+    .sub-nav { padding: 16px 32px 0; display: flex; gap: 0; border-bottom: 1px solid var(--border-subtle); margin-bottom: 24px; }
+    .sub-tab { padding: 10px 20px; font-size: 14px; color: var(--text-muted); cursor: pointer; position: relative; }
+    .sub-tab.active { color: var(--color-action-primary); font-weight: 600; }
+    .sub-tab.active::after { content: ''; position: absolute; bottom: -1px; left: 0; right: 0; height: 2px; background: var(--color-action-primary); }
+
+    /* Bulk action bar */
+    .bulk-bar { margin: 0 32px 20px; background: var(--surface-information); border: 1px solid #b3d9f5; border-radius: var(--border-radius); padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
+    .bulk-bar-text { font-size: 13px; color: var(--color-action-primary-dark); }
+    .bulk-bar-text strong { font-weight: 600; }
+    .bulk-actions { display: flex; gap: 8px; }
+
+    /* Digest grid */
+    .digest-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 0 32px 32px; }
+
+    .digest-card { background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--border-radius); box-shadow: var(--shadow); overflow: hidden; }
+    .digest-card.flagged { border-color: #f0d87a; }
+    .digest-card.approved { border-color: #b3dfc3; }
+
+    .digest-card-header { padding: 16px 16px 12px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); }
+    .tech-info { display: flex; align-items: center; gap: 10px; }
+    .avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: white; flex-shrink: 0; }
+    .tech-name { font-weight: 600; font-size: 15px; }
+    .tech-role { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+
+    .status-chip { display: inline-flex; align-items: center; gap: 5px; border-radius: 200px; padding: 4px 10px; font-size: 11px; font-weight: 600; }
+    .chip-review { background: #fff8e1; color: #7a5400; border: 1px solid #f0d87a; }
+    .chip-approved { background: #e8f5e9; color: #1b5e20; border: 1px solid #b3dfc3; }
+    .chip-flagged { background: #fff0f4; color: #a01040; border: 1px solid #f5b8cb; }
+
+    /* Metrics strip */
+    .metrics-strip { display: flex; gap: 0; border-bottom: 1px solid var(--border-subtle); }
+    .metric-cell { flex: 1; padding: 12px 14px; text-align: center; border-right: 1px solid var(--border-subtle); }
+    .metric-cell:last-child { border-right: none; }
+    .metric-val { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+    .metric-val.green { color: var(--status-success); }
+    .metric-val.orange { color: var(--status-warning); }
+    .metric-val.red { color: var(--status-error); }
+    .metric-lbl { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .metric-change { font-size: 10px; margin-top: 2px; }
+    .up { color: var(--status-success); }
+    .down { color: var(--status-error); }
+
+    /* AI narrative */
+    .ai-narrative { padding: 14px 16px; }
+    .ai-label { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-action-primary); margin-bottom: 8px; }
+    .ai-label::before { content: '✦'; font-size: 9px; }
+    .ai-content { background: var(--surface-information); border-left: 3px solid var(--color-action-primary); border-radius: 0 6px 6px 0; padding: 12px 14px; font-size: 13px; color: #1a3a5c; line-height: 1.65; }
+    .ai-content strong { color: var(--color-action-primary-dark); }
+    .ai-content.warn-content { background: #fff8e1; border-left-color: var(--status-warning); color: #5a3a00; }
+    .ai-content.warn-content strong { color: var(--status-warning); }
+
+    /* Coaching bullet */
+    .coaching-bullet { margin-top: 10px; padding: 10px 12px; background: white; border: 1px solid var(--border-subtle); border-radius: 6px; font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+    .coaching-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); display: block; margin-bottom: 4px; }
+
+    /* Card actions */
+    .card-actions { padding: 12px 16px; border-top: 1px solid var(--border-subtle); display: flex; align-items: center; gap: 8px; background: var(--background-page); }
+    .card-actions .btn-primary { padding: 8px 16px; font-size: 13px; }
+    .card-actions .btn-outline { padding: 8px 16px; font-size: 13px; }
+    .card-actions .btn-ghost { padding: 8px 16px; font-size: 13px; }
+    .kill-switch { margin-left: auto; font-size: 12px; color: var(--text-muted); cursor: pointer; text-decoration: underline; }
+    .kill-switch:hover { color: var(--status-error); }
+
+    .approved-banner { background: #e8f5e9; border-top: 1px solid #b3dfc3; padding: 10px 16px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #1b5e20; font-weight: 500; }
+  </style>
+</head>
+<body>
+
+  <nav class="nav">
+    <div class="nav-logo">Housecall Pro</div>
+    <div class="nav-tabs">
+      <div class="nav-tab">Jobs</div>
+      <div class="nav-tab">Schedule</div>
+      <div class="nav-tab active">Reporting</div>
+      <div class="nav-tab">Settings</div>
+    </div>
+  </nav>
+
+  <div class="page-header">
+    <div>
+      <div class="page-title">Technician Scorecard</div>
+      <div class="page-subtitle">February 2026 · AI-drafted weekly digest ready for review</div>
+      <div class="ai-pill">
+        <div class="ai-pulse"></div>
+        Orchestrater · 5 digests ready · 1 approved
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:4px;">
+      <button class="btn-ghost">View Scorecard</button>
+      <button class="btn-primary">Approve All &amp; Send</button>
+    </div>
+  </div>
+
+  <div class="sub-nav">
+    <div class="sub-tab">Scorecard</div>
+    <div class="sub-tab active">Weekly Digest <span style="background:var(--color-action-primary);color:white;border-radius:200px;padding:1px 7px;font-size:11px;margin-left:6px;">5</span></div>
+    <div class="sub-tab">History</div>
+  </div>
+
+  <div class="bulk-bar">
+    <div class="bulk-bar-text"><strong>4 digests</strong> pending your review · AI drafted these from this week's scorecard data · Sending is scheduled for <strong>Monday 8:00am</strong></div>
+    <div class="bulk-actions">
+      <button class="btn-ghost" style="padding:7px 16px;font-size:13px;">Edit all drafts</button>
+      <button class="btn-primary" style="padding:7px 16px;font-size:13px;">Approve all &amp; send Monday</button>
+    </div>
+  </div>
+
+  <div class="digest-grid">
+
+    <!-- Jenna Park — approved -->
+    <div class="digest-card approved">
+      <div class="digest-card-header">
+        <div class="tech-info">
+          <div class="avatar" style="background:#4caf50;">JP</div>
+          <div><div class="tech-name">Jenna Park</div><div class="tech-role">Lead Tech</div></div>
+        </div>
+        <div class="status-chip chip-approved">✓ Approved</div>
+      </div>
+      <div class="metrics-strip">
+        <div class="metric-cell"><div class="metric-val green">$31.2K</div><div class="metric-lbl">Revenue</div><div class="metric-change up">↑ 8%</div></div>
+        <div class="metric-cell"><div class="metric-val green">52%</div><div class="metric-lbl">Conversion</div><div class="metric-change up">↑ 3pp</div></div>
+        <div class="metric-cell"><div class="metric-val green">91%</div><div class="metric-lbl">Efficiency</div></div>
+        <div class="metric-cell"><div class="metric-val">4.9★</div><div class="metric-lbl">Rating</div></div>
+      </div>
+      <div class="ai-narrative">
+        <div class="ai-label">AI-Generated Summary</div>
+        <div class="ai-content">
+          Jenna had an excellent February — her <strong>strongest month in 6 months</strong>. Revenue up 8%, conversion at 52% (12pp above team average), and efficiency at 91%. She's setting the bar on close rate. Worth calling out in your next team meeting.
+        </div>
+        <div class="coaching-bullet">
+          <span class="coaching-label">Suggested talking point for 1:1</span>
+          Ask Jenna what's working on her estimate closes — her technique could be shared with the team.
+        </div>
+      </div>
+      <div class="approved-banner">
+        ✓ Approved · Sending to Jenna Monday at 8:00am
+        <span class="kill-switch" style="margin-left:auto;">Cancel send</span>
+      </div>
+    </div>
+
+    <!-- Marcus Webb -->
+    <div class="digest-card">
+      <div class="digest-card-header">
+        <div class="tech-info">
+          <div class="avatar" style="background:#0e6fbe;">MW</div>
+          <div><div class="tech-name">Marcus Webb</div><div class="tech-role">Lead Tech</div></div>
+        </div>
+        <div class="status-chip chip-review">Pending Review</div>
+      </div>
+      <div class="metrics-strip">
+        <div class="metric-cell"><div class="metric-val">$24.3K</div><div class="metric-lbl">Revenue</div><div class="metric-change up">↑ 4%</div></div>
+        <div class="metric-cell"><div class="metric-val">38%</div><div class="metric-lbl">Conversion</div><div class="metric-change" style="color:var(--text-muted);">→ flat</div></div>
+        <div class="metric-cell"><div class="metric-val">84%</div><div class="metric-lbl">Efficiency</div></div>
+        <div class="metric-cell"><div class="metric-val">4.8★</div><div class="metric-lbl">Rating</div></div>
+      </div>
+      <div class="ai-narrative">
+        <div class="ai-label">AI-Generated Summary</div>
+        <div class="ai-content">
+          Solid month for Marcus — revenue up 4% and efficiency steady at 84%. Conversion held flat at 38%, which is close to the team average. No red flags, consistent performance. Good candidate to mention as a reliable anchor on the team.
+        </div>
+        <div class="coaching-bullet">
+          <span class="coaching-label">Suggested talking point for 1:1</span>
+          Conversion has been flat for 3 months. Explore whether he's offering options on every estimate.
+        </div>
+      </div>
+      <div class="card-actions">
+        <button class="btn-primary">Approve &amp; Send</button>
+        <button class="btn-outline">Edit Draft</button>
+        <span class="kill-switch">Don't send</span>
+      </div>
+    </div>
+
+    <!-- Carlos Rivera — flagged -->
+    <div class="digest-card flagged">
+      <div class="digest-card-header">
+        <div class="tech-info">
+          <div class="avatar" style="background:#bf8600;">CR</div>
+          <div><div class="tech-name">Carlos Rivera</div><div class="tech-role">Tech</div></div>
+        </div>
+        <div class="status-chip chip-flagged">⚠ Needs attention</div>
+      </div>
+      <div class="metrics-strip">
+        <div class="metric-cell"><div class="metric-val orange">$18.9K</div><div class="metric-lbl">Revenue</div><div class="metric-change down">↓ 6%</div></div>
+        <div class="metric-cell"><div class="metric-val orange">30%</div><div class="metric-lbl">Conversion</div><div class="metric-change down">↓ 15pp</div></div>
+        <div class="metric-cell"><div class="metric-val orange">71%</div><div class="metric-lbl">Efficiency</div></div>
+        <div class="metric-cell"><div class="metric-val">4.3★</div><div class="metric-lbl">Rating</div></div>
+      </div>
+      <div class="ai-narrative">
+        <div class="ai-label">AI-Generated Summary · Flagged for your review</div>
+        <div class="ai-content warn-content">
+          Carlos had a tough February. His conversion rate dropped <strong>15pp to 30%</strong> — the lowest in 3 months and 10pp below team average. Revenue is down 6%. His avg ticket is still strong at $945, which suggests he's pricing right but <strong>not closing estimates</strong>. This draft was held for your review before sending — you may want to customize the tone.
+        </div>
+        <div class="coaching-bullet">
+          <span class="coaching-label">Suggested talking point for 1:1</span>
+          Review his last 5 estimates together. Look at how he's presenting options — the data suggests a close technique issue, not a pricing issue.
+        </div>
+      </div>
+      <div class="card-actions">
+        <button class="btn-primary">Approve &amp; Send</button>
+        <button class="btn-outline">Edit Draft</button>
+        <span class="kill-switch">Don't send — save for 1:1 instead</span>
+      </div>
+    </div>
+
+    <!-- Devon Hill -->
+    <div class="digest-card flagged">
+      <div class="digest-card-header">
+        <div class="tech-info">
+          <div class="avatar" style="background:#e53935;">DH</div>
+          <div><div class="tech-name">Devon Hill</div><div class="tech-role">Tech</div></div>
+        </div>
+        <div class="status-chip chip-flagged">⚠ Needs attention</div>
+      </div>
+      <div class="metrics-strip">
+        <div class="metric-cell"><div class="metric-val orange">$15.6K</div><div class="metric-lbl">Revenue</div><div class="metric-change down">↓ 2%</div></div>
+        <div class="metric-cell"><div class="metric-val red">29%</div><div class="metric-lbl">Conversion</div></div>
+        <div class="metric-cell"><div class="metric-val orange">68%</div><div class="metric-lbl">Efficiency</div></div>
+        <div class="metric-cell"><div class="metric-val red">2 ⚠</div><div class="metric-lbl">Callbacks</div></div>
+      </div>
+      <div class="ai-narrative">
+        <div class="ai-label">AI-Generated Summary · Flagged for your review</div>
+        <div class="ai-content warn-content">
+          Devon's numbers are below team average across the board this month — <strong>29% conversion, 68% efficiency, and 2 callbacks</strong>. The callbacks are the most notable flag; most techs have 0–1 per month. This draft was held for your review. Consider whether to send this as-is or use it as the basis for a direct coaching conversation.
+        </div>
+        <div class="coaching-bullet">
+          <span class="coaching-label">Suggested talking point for 1:1</span>
+          Walk through the 2 callback jobs together — identify if there's a pattern in job type, customer, or technique.
+        </div>
+      </div>
+      <div class="card-actions">
+        <button class="btn-primary">Approve &amp; Send</button>
+        <button class="btn-outline">Edit Draft</button>
+        <span class="kill-switch">Don't send — save for 1:1 instead</span>
+      </div>
+    </div>
+
+    <!-- Sofia Torres -->
+    <div class="digest-card" style="grid-column: 1 / -1; max-width: 560px;">
+      <div class="digest-card-header">
+        <div class="tech-info">
+          <div class="avatar" style="background:#7b1fa2;">ST</div>
+          <div><div class="tech-name">Sofia Torres</div><div class="tech-role">New Tech · 2nd month</div></div>
+        </div>
+        <div class="status-chip chip-review">Pending Review</div>
+      </div>
+      <div class="metrics-strip">
+        <div class="metric-cell"><div class="metric-val">$8.4K</div><div class="metric-lbl">Revenue</div></div>
+        <div class="metric-cell"><div class="metric-val" style="color:var(--text-muted);font-size:13px;">—</div><div class="metric-lbl">Conversion</div><div class="metric-change" style="color:var(--text-muted);">Not enough data</div></div>
+        <div class="metric-cell"><div class="metric-val" style="color:var(--text-muted);font-size:13px;">—</div><div class="metric-lbl">Efficiency</div><div class="metric-change" style="color:var(--text-muted);">Clock-in needed</div></div>
+        <div class="metric-cell"><div class="metric-val green">4.6★</div><div class="metric-lbl">Rating</div></div>
+      </div>
+      <div class="ai-narrative">
+        <div class="ai-label">AI-Generated Summary</div>
+        <div class="ai-content">
+          Sofia is in her second month and off to a strong start — <strong>$8.4K revenue in 12 jobs</strong> and a 4.6 star rating. Conversion and efficiency data are limited because she isn't clocking in yet. Once she starts tracking time, efficiency data will unlock. Her customer feedback so far is excellent.
+        </div>
+      </div>
+      <div class="card-actions">
+        <button class="btn-primary">Approve &amp; Send</button>
+        <button class="btn-outline">Edit Draft</button>
+        <span class="kill-switch">Don't send</span>
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Technician Scorecard · AI Prototype Spectrum</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --color-action-primary: #0e6fbe;
+      --color-action-primary-dark: #0d47a1;
+      --background-page: #fafafa;
+      --surface-card: #ffffff;
+      --text-primary: #212121;
+      --text-muted: #616161;
+      --border-subtle: #e0e0e0;
+      --status-success: #00a344;
+      --status-warning: #bf8600;
+      --status-error: #d81b60;
+      --surface-information: #e8f4fd;
+      --border-radius: 8px;
+      --shadow: 0 0 12px 2px rgba(0,0,0,0.1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--background-page); color: var(--text-primary); font-size: 14px; }
+
+    /* Header */
+    .hero { background: var(--color-action-primary-dark); color: white; padding: 48px 64px 40px; }
+    .hero-eyebrow { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; opacity: 0.7; margin-bottom: 12px; }
+    .hero-title { font-size: 36px; font-weight: 600; line-height: 1.2; margin-bottom: 12px; }
+    .hero-subtitle { font-size: 16px; opacity: 0.8; line-height: 1.6; max-width: 640px; }
+    .hero-meta { display: flex; gap: 24px; margin-top: 24px; font-size: 12px; opacity: 0.6; }
+
+    /* Spectrum bar */
+    .spectrum-section { padding: 40px 64px 0; }
+    .spectrum-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin-bottom: 16px; }
+    .spectrum-bar { position: relative; height: 8px; border-radius: 4px; background: linear-gradient(to right, #b3d9f5, #0e6fbe, #0d47a1); margin-bottom: 8px; }
+    .spectrum-ticks { display: flex; justify-content: space-between; }
+    .spectrum-tick { font-size: 11px; font-weight: 600; color: var(--text-muted); }
+    .spectrum-tick.a { color: #4a9fd4; }
+    .spectrum-tick.b { color: var(--color-action-primary); }
+    .spectrum-tick.c { color: var(--color-action-primary-dark); }
+
+    /* Prototype cards */
+    .prototype-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; padding: 32px 64px; }
+
+    .prototype-card { background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--border-radius); box-shadow: var(--shadow); overflow: hidden; }
+    .prototype-card-top { padding: 20px 20px 16px; border-bottom: 1px solid var(--border-subtle); }
+    .proto-eyebrow { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+    .proto-eyebrow.a { color: #4a9fd4; }
+    .proto-eyebrow.b { color: var(--color-action-primary); }
+    .proto-eyebrow.c { color: var(--color-action-primary-dark); }
+    .proto-name { font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+    .proto-tagline { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+
+    .proto-ai-bar { margin-top: 14px; }
+    .proto-ai-label { font-size: 11px; color: var(--text-muted); margin-bottom: 5px; }
+    .proto-ai-track { height: 6px; background: var(--border-subtle); border-radius: 3px; overflow: hidden; }
+    .proto-ai-fill { height: 100%; border-radius: 3px; }
+    .fill-a { width: 25%; background: #4a9fd4; }
+    .fill-b { width: 60%; background: var(--color-action-primary); }
+    .fill-c { width: 95%; background: var(--color-action-primary-dark); }
+
+    .proto-link { display: block; margin-top: 14px; padding: 9px 0; text-align: center; font-size: 13px; font-weight: 600; border-radius: 200px; cursor: pointer; text-decoration: none; }
+    .proto-link.a { background: #e8f4fd; color: #1a5a8a; border: 1px solid #b3d9f5; }
+    .proto-link.b { background: var(--color-action-primary); color: white; }
+    .proto-link.c { background: var(--color-action-primary-dark); color: white; }
+
+    /* Spec list */
+    .proto-specs { padding: 16px 20px; border-bottom: 1px solid var(--border-subtle); }
+    .spec-row { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
+    .spec-row:last-child { margin-bottom: 0; }
+    .spec-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+    .spec-text { font-size: 13px; color: var(--text-primary); line-height: 1.5; }
+    .spec-text strong { font-weight: 600; }
+
+    /* Proto mockup preview */
+    .proto-mockup { background: var(--background-page); padding: 14px; min-height: 120px; }
+    .mock-table-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: white; border: 1px solid var(--border-subtle); border-radius: 5px; margin-bottom: 5px; font-size: 11px; }
+    .mock-avatar { width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 8px; font-weight: 700; color: white; }
+    .mock-flag { background: #fff3cd; border: 1px solid #f0d87a; border-radius: 3px; padding: 1px 5px; font-size: 9px; font-weight: 600; color: #7a5400; }
+    .mock-flag-red { background: #fde8ef; border-color: #f5b8cb; color: #a01040; }
+
+    .mock-card { background: white; border: 1px solid var(--border-subtle); border-radius: 5px; padding: 10px; margin-bottom: 6px; font-size: 11px; }
+    .mock-ai-stripe { background: var(--surface-information); border-left: 2px solid var(--color-action-primary); padding: 5px 7px; border-radius: 0 3px 3px 0; font-size: 10px; color: #1a3a5c; margin-top: 6px; }
+    .mock-actions { display: flex; gap: 5px; margin-top: 7px; }
+    .mock-btn { border-radius: 3px; padding: 3px 7px; font-size: 9px; font-weight: 600; }
+    .mock-btn-primary { background: var(--color-action-primary); color: white; }
+    .mock-btn-outline { background: transparent; border: 1px solid var(--color-action-primary); color: var(--color-action-primary); }
+    .mock-btn-ghost { background: transparent; border: 1px solid var(--border-subtle); color: var(--text-muted); }
+
+    .mock-rule { background: white; border: 1px solid var(--border-subtle); border-radius: 5px; padding: 8px 10px; margin-bottom: 5px; font-size: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .mock-toggle-on { width: 22px; height: 12px; border-radius: 6px; background: var(--status-success); flex-shrink: 0; }
+    .mock-health { display: flex; gap: 5px; flex-wrap: wrap; }
+    .mock-tech-dot { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .mock-tech-circle { width: 28px; height: 28px; border-radius: 50%; font-size: 8px; font-weight: 700; color: white; display: flex; align-items: center; justify-content: center; }
+    .mock-status-dot { width: 6px; height: 6px; border-radius: 50%; }
+
+    /* Journey section */
+    .journey-section { padding: 0 64px 40px; }
+    .section-header { margin-bottom: 24px; }
+    .section-title { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+    .section-subtitle { font-size: 14px; color: var(--text-muted); }
+
+    .journey-table { width: 100%; border-collapse: collapse; background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--border-radius); overflow: hidden; box-shadow: var(--shadow); }
+    .journey-table thead { background: var(--background-page); }
+    .journey-table th { padding: 12px 16px; text-align: left; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.3px; border-bottom: 1px solid var(--border-subtle); }
+    .journey-table td { padding: 14px 16px; border-bottom: 1px solid var(--border-subtle); font-size: 13px; vertical-align: top; }
+    .journey-table tr:last-child td { border-bottom: none; }
+    .journey-table tr:hover td { background: #f9f9f9; }
+    .phase-name { font-weight: 600; color: var(--text-primary); }
+    .actor-chip { display: inline-flex; align-items: center; gap: 4px; border-radius: 200px; padding: 3px 10px; font-size: 11px; font-weight: 600; margin: 1px; }
+    .actor-pro { background: #e8f5e9; color: #1b5e20; }
+    .actor-ai { background: var(--surface-information); color: var(--color-action-primary-dark); }
+    .actor-auto { background: #e8eaf6; color: #283593; }
+
+    /* Comparison table */
+    .comparison-section { padding: 0 64px 60px; }
+    .comparison-table { width: 100%; border-collapse: collapse; background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--border-radius); overflow: hidden; box-shadow: var(--shadow); }
+    .comparison-table thead { background: var(--color-action-primary-dark); color: white; }
+    .comparison-table th { padding: 14px 20px; text-align: left; font-size: 13px; font-weight: 600; }
+    .comparison-table th:first-child { background: transparent; }
+    .comparison-table th.col-a { background: rgba(255,255,255,0.05); }
+    .comparison-table th.col-b { background: rgba(255,255,255,0.1); }
+    .comparison-table th.col-c { background: rgba(255,255,255,0.15); }
+    .comparison-table td { padding: 13px 20px; border-bottom: 1px solid var(--border-subtle); font-size: 13px; vertical-align: top; }
+    .comparison-table tr:last-child td { border-bottom: none; }
+    .comparison-table tr:hover td { background: #f9f9f9; }
+    .comparison-table td:first-child { font-weight: 600; color: var(--text-muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.3px; background: var(--background-page); }
+    .dot-green { color: var(--status-success); font-size: 16px; }
+    .dot-yellow { color: var(--status-warning); font-size: 16px; }
+    .dot-gray { color: var(--border-subtle); font-size: 16px; }
+    td.col-highlight { background: #f0f7ff; }
+
+    .footer { padding: 32px 64px; border-top: 1px solid var(--border-subtle); color: var(--text-muted); font-size: 12px; display: flex; justify-content: space-between; align-items: center; }
+  </style>
+</head>
+<body>
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-eyebrow">AI Prototype Spectrum · Technician Scorecard</div>
+    <div class="hero-title">How much should AI do?</div>
+    <div class="hero-subtitle">Three distinct approaches to giving Pros visibility into technician performance — from AI that flags anomalies to AI that runs the coaching loop autonomously.</div>
+    <div class="hero-meta">
+      <span>Feb 2026</span>
+      <span>·</span>
+      <span>Reporting Squad</span>
+      <span>·</span>
+      <span>Design: Gillian H.</span>
+      <span>·</span>
+      <span>HCP Design System v2</span>
+    </div>
+  </div>
+
+  <!-- Spectrum bar -->
+  <div class="spectrum-section">
+    <div class="spectrum-label">AI involvement spectrum</div>
+    <div class="spectrum-bar"></div>
+    <div class="spectrum-ticks">
+      <span class="spectrum-tick a">A · Co-Pilot (Mild)</span>
+      <span class="spectrum-tick b">B · Orchestrater (Moderate)</span>
+      <span class="spectrum-tick c">C · Autopilot (Wild)</span>
+    </div>
+  </div>
+
+  <!-- Prototype cards -->
+  <div class="prototype-grid">
+
+    <!-- Prototype A -->
+    <div class="prototype-card">
+      <div class="prototype-card-top">
+        <div class="proto-eyebrow a">Prototype A · Mild AI</div>
+        <div class="proto-name">"The Co-Pilot"</div>
+        <div class="proto-tagline">Pro owns the scorecard. AI watches in the background and flags anomalies — but never acts without the Pro reading first.</div>
+        <div class="proto-ai-bar">
+          <div class="proto-ai-label">AI involvement</div>
+          <div class="proto-ai-track"><div class="proto-ai-fill fill-a"></div></div>
+        </div>
+        <a href="prototype-a-copilot.html" class="proto-link a">Open Prototype A →</a>
+      </div>
+      <div class="proto-specs">
+        <div class="spec-row"><div class="spec-icon">📊</div><div class="spec-text"><strong>Standard scorecard table</strong> — all 7 tech metrics in one view</div></div>
+        <div class="spec-row"><div class="spec-icon">⚠️</div><div class="spec-text"><strong>AI anomaly flags</strong> on specific cells — highlights Carlos's CVR drop and Devon's callbacks</div></div>
+        <div class="spec-row"><div class="spec-icon">💡</div><div class="spec-text"><strong>Floating insight card</strong> — shows context, 3-month comparison, and a suggested action</div></div>
+        <div class="spec-row"><div class="spec-icon">🙋</div><div class="spec-text">Pro reads and decides — no automated actions, no sends</div></div>
+      </div>
+      <div class="proto-mockup">
+        <div class="mock-table-row"><div class="mock-avatar" style="background:#4caf50;">JP</div><span style="flex:1;font-weight:600;">Jenna Park</span><span style="color:var(--status-success);">$31.2K</span><span style="color:var(--status-success);">52%</span><span style="color:var(--status-success);">91%</span></div>
+        <div class="mock-table-row" style="background:#fffbec;"><div class="mock-avatar" style="background:#bf8600;">CR</div><span style="flex:1;font-weight:600;">Carlos Rivera</span><span style="color:var(--status-warning);">$18.9K</span><span style="color:var(--status-warning);">30%</span><span class="mock-flag">⚠ AI flag</span></div>
+        <div class="mock-table-row" style="background:#fff5f8;"><div class="mock-avatar" style="background:#e53935;">DH</div><span style="flex:1;font-weight:600;">Devon Hill</span><span>$15.6K</span><span style="color:var(--status-error);">29%</span><span class="mock-flag mock-flag-red">2 callbacks</span></div>
+      </div>
+    </div>
+
+    <!-- Prototype B -->
+    <div class="prototype-card" style="border-color:#0e6fbe;">
+      <div class="prototype-card-top">
+        <div class="proto-eyebrow b">Prototype B · Moderate AI</div>
+        <div class="proto-name">"The Orchestrater"</div>
+        <div class="proto-tagline">AI drafts weekly coaching summaries per tech. Pro reviews, edits, and approves before anything is sent. Human Kill Switch always on.</div>
+        <div class="proto-ai-bar">
+          <div class="proto-ai-label">AI involvement</div>
+          <div class="proto-ai-track"><div class="proto-ai-fill fill-b"></div></div>
+        </div>
+        <a href="prototype-b-orchestrater.html" class="proto-link b">Open Prototype B →</a>
+      </div>
+      <div class="proto-specs">
+        <div class="spec-row"><div class="spec-icon">✦</div><div class="spec-text"><strong>AI-drafted weekly digest</strong> per tech — narrative summary + coaching suggestion, grounded in scorecard data</div></div>
+        <div class="spec-row"><div class="spec-icon">🛑</div><div class="spec-text"><strong>Human Kill Switch</strong> — flagged techs held for Pro review before digest is sent</div></div>
+        <div class="spec-row"><div class="spec-icon">✏️</div><div class="spec-text"><strong>Editable drafts</strong> — Pro can modify tone and content before approving</div></div>
+        <div class="spec-row"><div class="spec-icon">📤</div><div class="spec-text">Approve all at once or tech-by-tech — batch or individual send</div></div>
+      </div>
+      <div class="proto-mockup">
+        <div class="mock-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="font-weight:600;font-size:11px;">Carlos Rivera</span><span style="background:#fff8e1;border:1px solid #f0d87a;border-radius:3px;padding:1px 5px;font-size:9px;color:#7a5400;">⚠ Review before sending</span></div>
+          <div class="mock-ai-stripe">✦ AI Draft: His CVR dropped 15pp to 30% — the lowest in 3 months. Held for your review before sending.</div>
+          <div class="mock-actions"><div class="mock-btn mock-btn-primary">Approve & Send</div><div class="mock-btn mock-btn-outline">Edit Draft</div><div class="mock-btn mock-btn-ghost">Don't send</div></div>
+        </div>
+        <div class="mock-card" style="border-color:#b3dfc3;background:#f9fff9;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="font-weight:600;font-size:11px;">Jenna Park</span><span style="background:#e8f5e9;border:1px solid #b3dfc3;border-radius:3px;padding:1px 5px;font-size:9px;color:#1b5e20;">✓ Approved · Sending Monday</span></div>
+          <div class="mock-ai-stripe" style="background:#e8f5e9;border-left-color:var(--status-success);color:#1b5e20;">✦ AI Draft: Best month in 6 months — 52% CVR, 91% efficiency. Worth calling out in your team meeting.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Prototype C -->
+    <div class="prototype-card" style="border-color:#0d47a1;">
+      <div class="prototype-card-top">
+        <div class="proto-eyebrow c">Prototype C · Wild AI</div>
+        <div class="proto-name">"The Autopilot"</div>
+        <div class="proto-tagline">Pro sets the rules once. AI monitors, flags, schedules, and sends autonomously. Command center shows what AI has done and what's next.</div>
+        <div class="proto-ai-bar">
+          <div class="proto-ai-label">AI involvement</div>
+          <div class="proto-ai-track"><div class="proto-ai-fill fill-c"></div></div>
+        </div>
+        <a href="prototype-c-autopilot.html" class="proto-link c">Open Prototype C →</a>
+      </div>
+      <div class="proto-specs">
+        <div class="spec-row"><div class="spec-icon">⚙️</div><div class="spec-text"><strong>Rules of Engagement</strong> — Pro sets thresholds and schedules once (CVR drops, callback alerts, digest sends)</div></div>
+        <div class="spec-row"><div class="spec-icon">🤖</div><div class="spec-text"><strong>Fully autonomous execution</strong> — AI monitors, fires alerts, and sends digests without Pro intervention</div></div>
+        <div class="spec-row"><div class="spec-icon">📡</div><div class="spec-text"><strong>Activity log</strong> — transparent record of every action AI took this week</div></div>
+        <div class="spec-row"><div class="spec-icon">🟢</div><div class="spec-text">Tech health grid with real-time AI status indicators and progress bars</div></div>
+      </div>
+      <div class="proto-mockup">
+        <div class="mock-rule"><span style="color:var(--color-action-primary-dark);font-weight:600;">Weekly digest · Every Monday 8am</span><div class="mock-toggle-on"></div></div>
+        <div class="mock-rule"><span style="color:var(--color-action-primary-dark);font-weight:600;">CVR drop alert · &gt;10pp vs. prior month</span><div class="mock-toggle-on"></div></div>
+        <div class="mock-rule"><span style="color:var(--color-action-primary-dark);font-weight:600;">Callback alert · 2+ in 30 days</span><div class="mock-toggle-on"></div></div>
+        <div style="margin-top:10px;">
+          <div class="mock-health">
+            <div class="mock-tech-dot"><div class="mock-tech-circle" style="background:#4caf50;">JP</div><div class="mock-status-dot" style="background:var(--status-success);"></div></div>
+            <div class="mock-tech-dot"><div class="mock-tech-circle" style="background:#0e6fbe;">MW</div><div class="mock-status-dot" style="background:var(--status-success);"></div></div>
+            <div class="mock-tech-dot"><div class="mock-tech-circle" style="background:#bf8600;">CR</div><div class="mock-status-dot" style="background:var(--status-warning);"></div></div>
+            <div class="mock-tech-dot"><div class="mock-tech-circle" style="background:#e53935;">DH</div><div class="mock-status-dot" style="background:var(--status-error);"></div></div>
+            <div class="mock-tech-dot"><div class="mock-tech-circle" style="background:#7b1fa2;">ST</div><div class="mock-status-dot" style="background:var(--status-warning);"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Journey breakdown -->
+  <div class="journey-section">
+    <div class="section-header">
+      <div class="section-title">The Reporting Journey · Who acts at each phase?</div>
+      <div class="section-subtitle">Track → Analyze → Surface → Coach → Compensate → Retain</div>
+    </div>
+    <table class="journey-table">
+      <thead>
+        <tr>
+          <th style="width:140px;">Phase</th>
+          <th>A · Co-Pilot</th>
+          <th>B · Orchestrater</th>
+          <th>C · Autopilot</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><div class="phase-name">Track</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Scorecard data collected</div></td>
+          <td><span class="actor-chip actor-pro">Pro views table</span> <span class="actor-chip actor-ai">AI monitors passively</span></td>
+          <td><span class="actor-chip actor-ai">AI reads scorecard</span> <span class="actor-chip actor-pro">Pro views table</span></td>
+          <td><span class="actor-chip actor-auto">AI monitors 24/7</span></td>
+        </tr>
+        <tr>
+          <td><div class="phase-name">Analyze</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Patterns and anomalies</div></td>
+          <td><span class="actor-chip actor-ai">AI flags anomalies</span> <span class="actor-chip actor-pro">Pro interprets</span></td>
+          <td><span class="actor-chip actor-ai">AI synthesizes narrative</span></td>
+          <td><span class="actor-chip actor-auto">AI applies rules continuously</span></td>
+        </tr>
+        <tr>
+          <td><div class="phase-name">Surface</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Insights delivered</div></td>
+          <td><span class="actor-chip actor-pro">Pro reads inline flags</span></td>
+          <td><span class="actor-chip actor-ai">AI drafts digest cards</span> <span class="actor-chip actor-pro">Pro reviews &amp; edits</span></td>
+          <td><span class="actor-chip actor-auto">AI sends digests on schedule</span></td>
+        </tr>
+        <tr>
+          <td><div class="phase-name">Coach</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Act on the data</div></td>
+          <td><span class="actor-chip actor-pro">Pro decides to act</span></td>
+          <td><span class="actor-chip actor-pro">Pro approves send</span> <span class="actor-chip actor-ai">AI suggests talking points</span></td>
+          <td><span class="actor-chip actor-auto">AI flags, suggests coaching blocks</span> <span class="actor-chip actor-pro">Pro can override</span></td>
+        </tr>
+        <tr>
+          <td><div class="phase-name">Compensate</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Bonuses, spiffs, pay</div></td>
+          <td><span class="actor-chip actor-pro">Pro manually calculates</span></td>
+          <td><span class="actor-chip actor-pro">Pro manually calculates</span></td>
+          <td><span class="actor-chip actor-pro">Pro manually calculates</span> <span style="font-size:11px;color:var(--text-muted);">(all prototypes)</span></td>
+        </tr>
+        <tr>
+          <td><div class="phase-name">Retain</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Keep great techs</div></td>
+          <td><span class="actor-chip actor-pro">Pro acts on insight</span></td>
+          <td><span class="actor-chip actor-ai">AI sends recognition digest</span> <span class="actor-chip actor-pro">Pro approves</span></td>
+          <td><span class="actor-chip actor-auto">AI sends top earner callout automatically</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Comparison table -->
+  <div class="comparison-section">
+    <div class="section-header">
+      <div class="section-title">At-a-Glance Comparison</div>
+      <div class="section-subtitle">How the three prototypes stack up across key dimensions</div>
+    </div>
+    <table class="comparison-table">
+      <thead>
+        <tr>
+          <th style="width:180px;"></th>
+          <th class="col-a">A · Co-Pilot</th>
+          <th class="col-b">B · Orchestrater</th>
+          <th class="col-c">C · Autopilot</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>AI involvement</td>
+          <td>Passive monitoring + flags</td>
+          <td>Active synthesis + drafting</td>
+          <td>Fully autonomous execution</td>
+        </tr>
+        <tr>
+          <td>Human touchpoints</td>
+          <td>High — Pro reads everything</td>
+          <td>Medium — Pro approves digests</td>
+          <td>Low — Pro reviews exceptions only</td>
+        </tr>
+        <tr>
+          <td>Best user type</td>
+          <td>Data-savvy owner who wants control and context</td>
+          <td>Busy owner who wants coaching nudges but keeps final say</td>
+          <td>Hands-off owner with established team and clear KPI thresholds</td>
+        </tr>
+        <tr>
+          <td>Trust required</td>
+          <td>Low — Pro verifies before acting</td>
+          <td>Medium — Pro trusts AI drafts are a starting point</td>
+          <td>High — Pro trusts AI to send without review</td>
+        </tr>
+        <tr>
+          <td>Onboarding time</td>
+          <td class="col-highlight">Minimal — familiar table UI</td>
+          <td>Low — review flow is intuitive</td>
+          <td>Medium — rule setup requires intent</td>
+        </tr>
+        <tr>
+          <td>Emotional payoff</td>
+          <td>Confidence: "I can spot issues myself"</td>
+          <td>Leverage: "AI does the hard part, I make the call"</td>
+          <td>Control at scale: "My systems run my team"</td>
+        </tr>
+        <tr>
+          <td>HCP competitive positioning</td>
+          <td>Closes gap with Jobber &amp; Service Fusion</td>
+          <td class="col-highlight">Matches ServiceTitan core scorecard + coaching layer</td>
+          <td>Differentiates — no direct competitor offers this today</td>
+        </tr>
+        <tr>
+          <td>Build complexity</td>
+          <td><span class="dot-green">●</span> Low — scorecard + anomaly detection</td>
+          <td><span class="dot-yellow">●</span> Medium — LLM narrative + review flow</td>
+          <td><span class="dot-yellow">●</span><span class="dot-yellow">●</span> High — rules engine + async send</td>
+        </tr>
+        <tr>
+          <td>Risk profile</td>
+          <td>Low — no automated actions, no sends</td>
+          <td>Medium — wrong tone in AI draft could land badly</td>
+          <td>High — wrong rule fires bad message at wrong time</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="footer">
+    <div>HCP · Technician Scorecard AI Spectrum · Feb 2026</div>
+    <div>Built with HCP Design System · File Key: yDipxk8KeTUDaBsta4cez7 · Node: 128-116198</div>
+  </div>
+
+</body>
+</html>
